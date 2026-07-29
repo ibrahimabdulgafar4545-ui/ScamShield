@@ -1,0 +1,389 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply antialiased;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    @apply bg-primary-500/20 text-inherit;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply rounded-lg bg-primary-600 px-6 py-3 font-semibold text-white shadow-md transition-colors duration-200 hover:bg-primary-700;
+  }
+
+  .btn-secondary {
+    @apply rounded-lg border border-primary-600 bg-white px-6 py-3 font-semibold text-primary-600 transition-colors duration-200 hover:bg-primary-50;
+  }
+
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 transition-all duration-200 focus:border-transparent focus:ring-2 focus:ring-primary-500;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded bg-slate-200;
+  }
+}
+
+@layer utilities {
+  .glass-effect {
+    @apply border border-white/10 bg-white/5 backdrop-blur-sm;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   DARK THEME — Professional SaaS Dark Mode
+   ══════════════════════════════════════════════════════════════════ */
+
+.dark {
+  /* ── Backgrounds ── */
+  --dark-bg: #0B1220;
+  --dark-sidebar: #111827;
+  --dark-card: #1E293B;
+  --dark-hover: #273449;
+  --dark-surface: #1E293B;
+  --dark-surface-hover: #1E293B;
+  --dark-elevated: #334155;
+
+  /* ── Text ── */
+  --dark-text-primary: #F1F5F9;
+  --dark-text-secondary: #94A3B8;
+  --dark-text-tertiary: #64748B;
+
+  /* ── Borders ── */
+  --dark-border: #334155;
+  --dark-border-subtle: #1E293B;
+  --dark-border-input: #475569;
+
+  /* ── Shadows ── */
+  --dark-shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 0 rgba(0, 0, 0, 0.35);
+  --dark-shadow-elevated: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+}
+
+/* ── Page body ── */
+.dark body,
+.dark .dark\:bg-gray-900,
+.dark .dark\:bg-slate-900 {
+  background-color: var(--dark-bg) !important;
+}
+
+/* ── Sidebar ── */
+.dark .dark\:bg-gray-800,
+.dark .dark\:bg-slate-800 {
+  background-color: var(--dark-card) !important;
+}
+
+/* ── Cards ── */
+.dark .card {
+  background-color: var(--dark-card);
+  border-color: var(--dark-border);
+  box-shadow: var(--dark-shadow-card);
+}
+.dark .card:hover {
+  border-color: #475569;
+  box-shadow: var(--dark-shadow-elevated);
+}
+
+/* ── Buttons ── */
+.dark .btn-primary {
+  background-color: #2563eb;
+}
+.dark .btn-primary:hover {
+  background-color: #1d4ed8;
+}
+
+.dark .btn-secondary {
+  background-color: transparent;
+  border-color: var(--dark-border);
+  color: var(--dark-text-secondary);
+}
+.dark .btn-secondary:hover {
+  background-color: var(--dark-hover);
+  border-color: #475569;
+  color: var(--dark-text-primary);
+}
+
+/* ── Inputs ── */
+.dark .input-field {
+  background-color: #0F1729;
+  border-color: var(--dark-border-input);
+  color: var(--dark-text-primary);
+  caret-color: #60a5fa;
+}
+.dark .input-field::placeholder {
+  color: #475569;
+}
+.dark .input-field:focus {
+  border-color: transparent;
+  --tw-ring-color: #3b82f6;
+  box-shadow: 0 0 0 2px #3b82f6;
+}
+
+/* ── Skeleton ── */
+.dark .skeleton {
+  background-color: var(--dark-hover);
+}
+
+/* ── Text ── */
+.dark .dark\:text-white,
+.dark .dark\:text-gray-100,
+.dark .dark\:text-gray-200 {
+  color: var(--dark-text-primary) !important;
+}
+
+.dark .dark\:text-gray-300 {
+  color: var(--dark-text-secondary) !important;
+}
+
+.dark .dark\:text-gray-400,
+.dark .dark\:text-gray-500 {
+  color: var(--dark-text-tertiary) !important;
+}
+
+/* ── Borders ── */
+.dark .dark\:border-gray-700,
+.dark .dark\:border-slate-700 {
+  border-color: var(--dark-border) !important;
+}
+
+.dark .dark\:border-gray-600,
+.dark .dark\:border-slate-600 {
+  border-color: var(--dark-border-input) !important;
+}
+
+.dark .dark\:divide-gray-700,
+.dark .dark\:divide-slate-700 {
+  border-color: var(--dark-border) !important;
+}
+
+/* ── Hover surfaces ── */
+.dark .dark\:hover\:bg-gray-750:hover,
+.dark .dark\:hover\:bg-slate-750:hover {
+  background-color: var(--dark-hover) !important;
+}
+
+.dark .dark\:hover\:bg-gray-700:hover,
+.dark .dark\:hover\:bg-slate-700:hover {
+  background-color: var(--dark-hover) !important;
+}
+
+.dark .dark\:hover\:border-gray-600:hover {
+  border-color: var(--dark-border-input) !important;
+}
+
+/* ── Utilities ── */
+.dark .dark\:bg-slate-900\/40,
+.dark .dark\:bg-gray-900\/40 {
+  background-color: color-mix(in srgb, var(--dark-bg) 40%, transparent) !important;
+}
+
+.dark .dark\:bg-slate-900\/30,
+.dark .dark\:bg-gray-900\/30 {
+  background-color: color-mix(in srgb, var(--dark-bg) 30%, transparent) !important;
+}
+
+.dark .dark\:bg-slate-800\/50,
+.dark .dark\:bg-gray-800\/50 {
+  background-color: color-mix(in srgb, var(--dark-card) 50%, transparent) !important;
+}
+
+/* ── Table and list hover ── */
+.dark .dark\:hover\:bg-gray-50\/80:hover,
+.dark .dark\:hover\:bg-slate-50\/80:hover {
+  background-color: var(--dark-hover) !important;
+}
+
+/* ── Badge backgrounds (risk, status) ── */
+.dark [class*="bg-red-100"] {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+.dark [class*="bg-orange-100"] {
+  background-color: rgba(249, 115, 22, 0.15) !important;
+}
+.dark [class*="bg-yellow-100"] {
+  background-color: rgba(234, 179, 8, 0.15) !important;
+}
+.dark [class*="bg-green-100"] {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+}
+.dark [class*="bg-blue-100"] {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+}
+.dark [class*="bg-purple-100"] {
+  background-color: rgba(168, 85, 247, 0.15) !important;
+}
+.dark [class*="bg-amber-100"] {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+}
+.dark [class*="bg-emerald-100"] {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+}
+
+.dark [class*="text-red-700"] {
+  color: #fca5a5 !important;
+}
+.dark [class*="text-orange-700"] {
+  color: #fdba74 !important;
+}
+.dark [class*="text-yellow-700"] {
+  color: #fde047 !important;
+}
+.dark [class*="text-green-700"] {
+  color: #86efac !important;
+}
+.dark [class*="text-blue-700"] {
+  color: #93c5fd !important;
+}
+.dark [class*="text-purple-700"] {
+  color: #c4b5fd !important;
+}
+.dark [class*="text-amber-700"] {
+  color: #fcd34d !important;
+}
+.dark [class*="text-emerald-700"] {
+  color: #6ee7b7 !important;
+}
+
+/* Red / dark red backgrounds used in scam alerts */
+.dark .dark\:bg-red-900\/20,
+.dark .dark\:bg-red-950\/20 {
+  background-color: rgba(239, 68, 68, 0.1) !important;
+}
+.dark .dark\:bg-red-900\/30,
+.dark .dark\:bg-red-950\/30 {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+.dark .dark\:bg-green-900\/20,
+.dark .dark\:bg-green-950\/20 {
+  background-color: rgba(34, 197, 94, 0.1) !important;
+}
+
+/* ── Auth pages ── */
+.dark .dark\:bg-gradient-to-br,
+.dark [class*="dark:bg-gradient"] {
+  background: linear-gradient(135deg, #0B1220 0%, #111827 100%) !important;
+}
+
+/* ── Admin page sidebar fix ── */
+.dark [class*="dark:bg-gray-900"]:has(aside) {
+  background-color: var(--dark-bg) !important;
+}
+
+/* ── Tailwind gray-900 override (page bg) ── */
+.dark .dark\:bg-gray-900 {
+  background-color: var(--dark-bg) !important;
+}
+
+/* ── Tailwind gray-750 override (hover) ── */
+.dark .dark\:bg-gray-750 {
+  background-color: var(--dark-hover) !important;
+}
+
+/* ── Tailwind text gray-300 → secondary ── */
+.dark .dark\:text-gray-300 {
+  color: var(--dark-text-secondary) !important;
+}
+
+/* ── Tailwind text gray-400 → tertiary ── */
+.dark .dark\:text-gray-400 {
+  color: var(--dark-text-tertiary) !important;
+}
+
+/* ── Tailwind border gray-700 → border ── */
+.dark .dark\:border-gray-700 {
+  border-color: var(--dark-border) !important;
+}
+
+/* ── Tailwind border gray-600 → input border ── */
+.dark .dark\:border-gray-600 {
+  border-color: var(--dark-border-input) !important;
+}
+
+/* ── Tailwind border-slate-700 → border ── */
+.dark .dark\:border-slate-700 {
+  border-color: var(--dark-border) !important;
+}
+
+/* ── Tailwind hover:bg-gray-750 ── */
+.dark .dark\:hover\:bg-gray-750:hover {
+  background-color: var(--dark-hover) !important;
+}
+
+/* ── Tailwind hover:border-gray-600 ── */
+.dark .dark\:hover\:border-gray-600:hover {
+  border-color: var(--dark-border-input) !important;
+}
+
+/* ── Tailwind divide-gray-700 ── */
+.dark .dark\:divide-gray-700 > * + * {
+  border-color: var(--dark-border) !important;
+}
+
+/* ── landing layout gradient background */
+.dark .dark\:from-gray-900,
+.dark .dark\:to-gray-900 {
+  --tw-gradient-from: var(--dark-bg) !important;
+  --tw-gradient-to: var(--dark-bg) !important;
+}
+
+/* Live Threat Ticker Marquee Animation */
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Custom Scrollbar for Threat Panels */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(100, 100, 140, 0.3);
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 100, 140, 0.6);
+}
+
+/* Leaflet Custom Picture Marker Badge Override */
+.custom-picture-marker-icon {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Leaflet Default Popup Override (Dark Mode) */
+.custom-destination-popup .leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
