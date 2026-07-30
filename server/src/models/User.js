@@ -13,6 +13,15 @@ const userSchema = new mongoose.Schema(
       type: String,
       select: false,
     },
+    googleId: {
+      type: String,
+      default: null,
+      select: false,
+      index: {
+        unique: true,
+        sparse: true,
+      },
+    },
     name: {
       type: String,
       required: true,
@@ -130,6 +139,7 @@ userSchema.methods.toSanitizedJSON = function () {
   const obj = this.toObject();
   obj.id = obj._id?.toString();
   delete obj.password;
+  delete obj.googleId;
   delete obj.emailVerificationCode;
   delete obj.emailVerificationCodeExpires;
   delete obj.passwordResetToken;

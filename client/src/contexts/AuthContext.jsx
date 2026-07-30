@@ -71,6 +71,15 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
+  const loginWithGoogle = async (googleData) => {
+    const response = await axios.post('/api/auth/google', googleData);
+    const { user, token } = response.data.data;
+    localStorage.setItem('token', token);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    setUser(user);
+    return response.data;
+  };
+
   const verifySuccess = (user, token) => {
     localStorage.setItem('token', token);
     axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -92,6 +101,7 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     register,
+    loginWithGoogle,
     verifySuccess,
     logout,
     updateUser,

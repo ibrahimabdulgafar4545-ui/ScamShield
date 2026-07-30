@@ -32,6 +32,7 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (data) => api.post('/auth/login', data),
   register: (data) => api.post('/auth/register', data),
+  loginWithGoogle: (data) => api.post('/auth/google', data),
   getProfile: () => api.get('/auth/profile'),
   updateProfile: (data) => api.put('/auth/profile', data),
   changePassword: (data) => api.put('/auth/change-password', data),
@@ -43,6 +44,13 @@ export const authAPI = {
   resetPassword: (data) => api.post('/auth/reset-password', data),
   verifyEmail: (data) => api.post('/auth/verify-email', data),
   resendVerification: (data) => api.post('/auth/resend-verification', data),
+  getNotifications: (params) => api.get('/notifications', { params }),
+  markNotificationRead: (id) => api.patch(`/notifications/${id}/read`),
+  markAllNotificationsRead: () => api.patch('/notifications/read-all'),
+  clearNotifications: () => api.delete('/notifications'),
+  subscribePush: (subscription) => api.post('/notifications/push/subscribe', { subscription }),
+  unsubscribePush: () => api.delete('/notifications/push/subscribe'),
+  sendTestPush: () => api.post('/notifications/push/test'),
 };
 
 export const generalAPI = {

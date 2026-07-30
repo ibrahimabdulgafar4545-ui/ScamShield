@@ -1,7 +1,10 @@
 import Investigation from '../models/Investigation.js';
 import Report from '../models/Report.js';
 import ContactMessage from '../models/ContactMessage.js';
+import Notification from '../models/Notification.js';
 import { chatCompletion, isGroqAvailable } from '../utils/groq.js';
+import { sendNotificationToUser } from '../utils/websocket.js';
+import { sendPushNotification } from '../utils/pushNotifications.js';
 
 // ── Geocode a region string to [lng, lat] using Nominatim ────────────────────
 // Returns { coordinates, displayName, precision: 'region'|'country'|null }
@@ -295,6 +298,15 @@ export const submitPhoneReport = async (req, res, next) => {
         console.warn('[submitPhoneReport] AI analysis error:', e.message);
       }
     }
+
+    await Notification.create({
+      userId: userId,
+      type: 'phone_multiple_reports',
+      title: 'Report Submitted',
+      message: `Your phone scam report for ${intlNumber || cleanPhone} has been submitted and is under review.`,
+      icon: 'phone',
+      actionUrl: '/dashboard/investigations',
+    });
 
     return res.status(201).json({
       success: true,

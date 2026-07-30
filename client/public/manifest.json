@@ -1,0 +1,24 @@
+{
+  "name": "ScamShield AI",
+  "short_name": "ScamShield",
+  "description": "AI-powered scam detection and cybersecurity platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B1220",
+  "theme_color": "#2563EB",
+  "categories": ["security", "utilities"],
+  "lang": "en",
+  "scope": "/",
+  "icons": [
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New Investigation", "short_name": "Investigate", "url": "/dashboard/investigations", "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }] },
+    { "name": "Community Map", "short_name": "Map", "url": "/dashboard/community-map", "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }] },
+    { "name": "Report a Scam", "short_name": "Report", "url": "/dashboard/report-phone", "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192" }] }
+  ]
+}

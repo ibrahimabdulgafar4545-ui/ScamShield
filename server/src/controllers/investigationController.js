@@ -3,6 +3,7 @@ import CaseFile from '../models/CaseFile.js';
 import { analyzeContent } from '../utils/aiPipeline.js';
 import { mapCoordinates } from '../utils/helpers.js';
 import rateLimit from 'express-rate-limit';
+import { createAndSendNotification } from './notificationController.js';
 
 export const createInvestigation = async (req, res, next) => {
   try {
@@ -201,17 +202,27 @@ export const removeEvidence = async (req, res, next) => {
 };
 
 export const analyzeInvestigation = async (req, res, next) => {
+  let investigation;
   try {
     const { id } = req.params;
     const userId = req.user.id;
 
-    const investigation = await Investigation.findOne({ _id: id, userId });
+    investigation = await Investigation.findOne({ _id: id, userId });
     if (!investigation) {
       return res.status(404).json({ success: false, message: 'Investigation not found' });
     }
 
     if (!investigation.evidence || investigation.evidence.length === 0) {
-      return res.status(400).json({ success: false, message: 'No evidence to analyze' });
+      return res.status(400).json({ success: false, message: 'No evidence to analyze. Please add evidence first.' });
+    }
+
+    // If investigation already has analysis (e.g., from URL scan), return it
+    if (investigation.aiAnalysis?.summary) {
+      return res.status(200).json({
+        success: true,
+        message: 'Analysis already complete',
+        data: { investigation },
+      });
     }
 
     const combinedInput = investigation.evidence
@@ -222,12 +233,39 @@ export const analyzeInvestigation = async (req, res, next) => {
       .filter(Boolean)
       .join('\n---\n');
 
+    // If evidence contains URL, fetch website content for better analysis
+    let websiteContent = '';
+    const urlEvidence = investigation.evidence.find(e => e.type === 'url' && e.value?.startsWith('http'));
+    if (urlEvidence) {
+      try {
+        const fetchRes = await fetch(urlEvidence.value, {
+          timeout: 10000,
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ScamShield/1.0)' },
+        });
+        const html = await fetchRes.text().catch(() => '');
+        if (html) {
+          const cleanText = html
+            .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 2000);
+          const titleMatch = html.match(/<title[^>]*>([^<]{1,200})<\/title>/i);
+          const title = titleMatch ? titleMatch[1] : '';
+          websiteContent = `\n\n━━━ WEBSITE CONTENT (fetched from URL) ━━━\nTitle: ${title}\nContent: ${cleanText}`;
+        }
+      } catch (e) {
+        console.warn('[analyzeInvestigation] URL fetch failed:', e.message);
+      }
+    }
+
     // Safely call Groq — catch any API-level errors (400, 429, 503 etc.) and fall back
     let analysis;
     try {
       analysis = await analyzeContent({
         inputType: 'text',
-        value: `Investigation: ${investigation.title}\n\nEvidence:\n${combinedInput}`,
+        value: `Investigation: ${investigation.title}\n\nEvidence:\n${combinedInput}${websiteContent}`,
       });
     } catch (aiErr) {
       console.error('[analyzeInvestigation] AI error — using fallback:', aiErr.message);
@@ -295,8 +333,16 @@ export const analyzeInvestigation = async (req, res, next) => {
     investigation.networkNodes = nodes;
     investigation.networkEdges = edges;
 
-    investigation.status = 'in_progress';
+    investigation.status = 'completed';
     await investigation.save();
+
+    await createAndSendNotification(
+      req.user.id,
+      'investigation_completed',
+      'Investigation Completed',
+      `AI analysis for "${investigation.title}" is complete. Risk level: ${investigation.aiAnalysis?.riskLevel || 'assessed'}.`,
+      { actionUrl: `/dashboard/investigations`, metadata: { investigationId: investigation._id } }
+    );
 
     res.status(200).json({
       success: true,
@@ -304,6 +350,13 @@ export const analyzeInvestigation = async (req, res, next) => {
       data: { investigation },
     });
   } catch (error) {
+    await createAndSendNotification(
+      req.user.id,
+      'investigation_failed',
+      'Investigation Failed',
+      `AI analysis for "${investigation?.title || 'investigation'}" could not be completed. Please try again.`,
+      { actionUrl: `/dashboard/investigations` }
+    );
     next(error);
   }
 };

@@ -6,6 +6,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import PlanBadge from '../shared/PlanBadge';
 import LearnAboutPremium from '../shared/LearnAboutPremium';
+import NotificationBell from './NotificationBell';
+import InstallPrompt from './InstallPrompt';
+import ConnectionStatus from '../shared/ConnectionStatus';
 
 const ADMIN_ROLES = ['admin', 'moderator', 'support', 'content_manager'];
 
@@ -72,6 +75,8 @@ export default function DashboardLayout() {
             </button>
             <div className="flex-1" />
             <div className="flex items-center space-x-1">
+              <ConnectionStatus />
+              <NotificationBell />
               <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="p-2 rounded-lg text-gray-500 dark:text-[#94A3B8] hover:bg-gray-100 dark:hover:bg-[#1E293B] transition-colors">
                 {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </button>
@@ -153,6 +158,7 @@ export default function DashboardLayout() {
           })}
         </div>
       </nav>
+      <InstallPrompt />
       <LearnAboutPremium open={showPremiumModal} onClose={() => setShowPremiumModal(false)} />
     </div>
   );

@@ -82,10 +82,36 @@ const extractMainContent = (html) => {
       }).filter(Boolean));
     }
 
+    // Extract ALL images with alt text for visual analysis
+    const images = [];
+    const imgMatches = html.match(/<img[^>]+>/gi);
+    if (imgMatches) {
+      images.push(...imgMatches.slice(0, 20).map(img => {
+        const srcMatch = img.match(/src=["']([^"']+)["']/i);
+        const altMatch = img.match(/alt=["']([^"']*)["']/i);
+        const src = srcMatch ? srcMatch[1] : null;
+        const alt = altMatch ? altMatch[1] : '';
+        if (!src) return null;
+        // Resolve relative URLs
+        let absSrc = src;
+        if (src && !src.match(/^https?:\/\//i)) {
+          try { absSrc = new NodeURL(src, baseUrl).href; } catch { absSrc = src; }
+        }
+        // Generate description from filename and alt text
+        let description = alt || '';
+        if (!description) {
+          const filename = absSrc.split('/').pop().split('?')[0].split('.')[0];
+          description = `Image: ${filename.replace(/[-_]/g, ' ')}`;
+        }
+        return { src: absSrc, alt: alt || null, description: description.slice(0, 100) };
+      }).filter(Boolean));
+    }
+
     return {
       text: mainContent,
       headings: headings.slice(0, 15),
       links: links.slice(0, 15),
+      images: images.slice(0, 20),
       wordCount: content.split(/\s+/).length
     };
   } catch (error) {
@@ -313,6 +339,7 @@ export const investigateUrl = async (req, res, next) => {
 
     let ai = null;
     if (isGroqAvailable()) {
+      const imageDescriptions = mainContent.images.map(img => `- ${img.description}${img.alt ? ` (alt: "${img.alt}")` : ''}`).join('\n') || 'No images found on page';
       const prompt = `You are a cybersecurity expert AI. Your job is to thoroughly analyze a website and tell the user EXACTLY what this website is about, what it does, what content is on it, and clearly state if it is a SCAM or LEGITIMATE.
 
 IMPORTANT: Read the website content below carefully and analyze it in detail. Do NOT give generic responses - specifically describe what you find on this actual website.
@@ -324,13 +351,16 @@ Meta Description: ${description || 'N/A'}
 Detected Category: ${category}
 
 ━━━ PAGE CONTENT (read and analyze this carefully) ━━━
-${mainContent.text.slice(0, 1500)}
+${mainContent.text.slice(0, 2000)}
 
 ━━━ PAGE HEADINGS (shows what the website talks about) ━━━
 ${mainContent.headings.slice(0, 10).join('\n') || 'No headings found'}
 
 ━━━ PAGE LINKS (shows what the website links to) ━━━
 ${mainContent.links.slice(0, 10).join('\n') || 'No links extracted'}
+
+━━━ WEBSITE IMAGES (visual content analysis - alt text and filenames) ━━━
+${imageDescriptions}
 
 ━━━ TECHNICAL INFO ━━━
 Security: ${security.httpsEnabled ? 'HTTPS Enabled' : 'No HTTPS'}
@@ -339,15 +369,16 @@ Registrar: ${rdap?.registrar || 'Unknown'}
 Hosting: ${geo?.country || 'Unknown'} (${geo?.isp || 'Unknown'})
 Security Score: ${security.score}/100
 Page Word Count: ${mainContent.wordCount || 'Unknown'}
+Total Images Found: ${mainContent.images.length}
 
-Now, based on ALL of the above information, respond with ONLY valid JSON:
+Now, based on ALL of the above information including the images, respond with ONLY valid JSON:
 {
   "isScam": true or false,
   "riskLevel": "safe|low|medium|high|critical",
   "confidence": 0-100,
-  "summary": "THOROUGH analysis (3-5 sentences) explaining EXACTLY what this website is about based on the actual content I provided. Mention specific features, pages, or services found on the site. If it's a scam, explain why. If it's legitimate, explain what it does.",
+  "summary": "THOROUGH analysis (4-6 sentences) explaining EXACTLY what this website is about based on the actual content I provided. Mention specific features, pages, services, and visual elements found on the site. Describe what the images show. If it's a scam, explain why. If it's legitimate, explain what it does.",
   "verdict": "ONE clear sentence that directly states whether this is a scam or legitimate website, and why.",
-  "websiteFunction": "In 2-3 clear sentences, explain what this website actually does based on the content I provided above. Include specific details about the services, products, or information the website offers."
+  "websiteFunction": "In 2-3 clear sentences, explain what this website actually does based on the content and images I provided above. Include specific details about the services, products, or information the website offers, and describe what the visual elements (images) suggest about the website's purpose."
 }"`;
       try {
         const c = await chatCompletion({ messages: [{ role: 'user', content: prompt }], temperature: 0.2, maxTokens: 800 });
@@ -378,6 +409,7 @@ Now, based on ALL of the above information, respond with ONLY valid JSON:
       contentAnalysis: {
         headings: mainContent.headings,
         links: mainContent.links,
+        images: mainContent.images,
         contentSnippet: mainContent.text.slice(0, 300),
         wordCount: mainContent.wordCount
       }

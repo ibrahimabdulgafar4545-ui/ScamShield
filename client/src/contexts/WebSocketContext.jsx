@@ -1,108 +1,92 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import { io } from 'socket.io-client';
 
 const WebSocketContext = createContext();
-
-const WS_BASE = import.meta.env.VITE_WS_URL || null;
-const MAX_RECONNECT_ATTEMPTS = 10;
-const MAX_RECONNECT_DELAY = 15000;
-
-const buildWsUrl = () => {
-  if (WS_BASE) return WS_BASE;
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const apiUrl = import.meta.env.VITE_API_URL || '/api';
-  const host = apiUrl === '/api' ? window.location.hostname + ':5000' : apiUrl.replace(/^https?:\/\//, '').replace(/\/api$/, '');
-  return `${proto}//${host}/ws`;
-};
 
 export const WebSocketProvider = ({ children }) => {
   const [status, setStatus] = useState('disconnected');
   const [lastMessage, setLastMessage] = useState(null);
   const [messages, setMessages] = useState([]);
-  const wsRef = useRef(null);
-  const reconnectRef = useRef(null);
-  const reconnectAttempts = useRef(0);
+  const socketRef = useRef(null);
   const listenersRef = useRef(new Set());
 
   const connect = useCallback(() => {
-    if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+    if (socketRef.current) {
       return;
     }
 
-    if (reconnectAttempts.current >= MAX_RECONNECT_ATTEMPTS) {
-      setStatus('error');
-      return;
-    }
-
-    try {
-      const ws = new WebSocket(buildWsUrl());
-      const cleanup = () => { ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null; };
-      wsRef.current = ws;
-      setStatus('connecting');
-
-      ws.onopen = () => {
-        reconnectAttempts.current = 0;
-        setStatus('connected');
-        const token = localStorage.getItem('token');
-        if (token) {
-          ws.send(JSON.stringify({ type: 'auth', token }));
-        }
-      };
-
-      ws.onmessage = (event) => {
-        let parsed;
-        try {
-          parsed = JSON.parse(event.data);
-        } catch {
-          return;
-        }
-        setLastMessage(parsed);
-        setMessages((prev) => {
-          const next = [parsed, ...prev];
-          return next.slice(0, 100);
-        });
-        listenersRef.current.forEach((cb) => cb(parsed));
-      };
-
-      ws.onclose = () => {
-        cleanup();
-        setStatus('disconnected');
-        scheduleReconnect();
-      };
-
-      ws.onerror = () => {
-        cleanup();
-        ws.close();
-      };
-    } catch {
+    const token = localStorage.getItem('token');
+    if (!token) {
       setStatus('disconnected');
-      scheduleReconnect();
+      return;
     }
+
+    const socket = io('/', {
+      transports: ['websocket'],
+      auth: { token },
+      reconnection: true,
+      reconnectionAttempts: 10,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 15000,
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      setStatus('connected');
+      socket.emit('auth', token);
+    });
+
+    socket.on('disconnect', (reason) => {
+      setStatus('disconnected');
+      if (reason === 'io server not found' || reason === 'unauthorized') {
+        socket.close();
+        socketRef.current = null;
+      }
+    });
+
+    socket.on('connect_error', (err) => {
+      setStatus('error');
+      console.error('Socket connection error:', err.message);
+    });
+
+    socket.on('authenticated', () => {
+      setStatus('connected');
+    });
+
+    socket.on('threat', (data) => {
+      const parsed = { type: 'threat', data, timestamp: Date.now() };
+      setLastMessage(parsed);
+      setMessages((prev) => [parsed, ...prev].slice(0, 100));
+      listenersRef.current.forEach((cb) => cb(parsed));
+    });
+
+    socket.on('notification', (data) => {
+      const parsed = { type: 'notification', data, timestamp: Date.now() };
+      setLastMessage(parsed);
+      listenersRef.current.forEach((cb) => cb(parsed));
+    });
+
+    socket.on('pong', (data) => {
+      const parsed = { type: 'pong', ...data };
+      setLastMessage(parsed);
+    });
+
+    setStatus('connecting');
   }, []);
 
-  const scheduleReconnect = useCallback(() => {
-    if (reconnectRef.current) return;
-    if (reconnectAttempts.current >= MAX_RECONNECT_ATTEMPTS) {
-      setStatus('error');
-      return;
+  const disconnect = useCallback(() => {
+    if (socketRef.current) {
+      socketRef.current.close();
+      socketRef.current = null;
     }
-    const delay = Math.min(1000 * 2 ** reconnectAttempts.current, MAX_RECONNECT_DELAY);
-    reconnectAttempts.current += 1;
-    reconnectRef.current = setTimeout(() => {
-      reconnectRef.current = null;
-      connect();
-    }, delay);
-  }, [connect]);
+    setStatus('disconnected');
+  }, []);
 
   useEffect(() => {
     connect();
-    return () => {
-      if (reconnectRef.current) clearTimeout(reconnectRef.current);
-      if (wsRef.current) {
-        wsRef.current.onclose = null;
-        wsRef.current.close();
-      }
-    };
-  }, [connect]);
+    return () => disconnect();
+  }, [connect, disconnect]);
 
   const subscribe = useCallback((callback) => {
     listenersRef.current.add(callback);
@@ -110,19 +94,21 @@ export const WebSocketProvider = ({ children }) => {
   }, []);
 
   const send = useCallback((data) => {
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(typeof data === 'string' ? data : JSON.stringify(data));
+    if (socketRef.current) {
+      socketRef.current.emit(typeof data === 'string' ? data : data.type || 'message', data);
     }
   }, []);
 
   const reconnect = useCallback(() => {
-    reconnectAttempts.current = 0;
-    if (wsRef.current) {
-      wsRef.current.onclose = null;
-      wsRef.current.close();
+    disconnect();
+    setTimeout(connect, 1000);
+  }, [connect, disconnect]);
+
+  const ping = useCallback(() => {
+    if (socketRef.current) {
+      socketRef.current.emit('ping');
     }
-    connect();
-  }, [connect]);
+  }, []);
 
   const value = {
     status,
@@ -131,6 +117,8 @@ export const WebSocketProvider = ({ children }) => {
     subscribe,
     send,
     reconnect,
+    disconnect,
+    ping,
     isConnected: status === 'connected',
   };
 

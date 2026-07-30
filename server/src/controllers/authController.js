@@ -427,3 +427,96 @@ export const verify2FALogin = async (req, res, next) => {
   }
 };
 
+// ─── Google OAuth ───────────────────────────────────────────────────────────
+// Verifies a Google ID token (credential) returned by Google Identity Services.
+// - If a user already exists with this googleId → log them in.
+// - If a user exists with the same email but no googleId → link the account.
+// - If no user exists → auto-create the account (emailVerified = true) and log in.
+// No password is set for Google-only accounts.
+export const googleAuth = async (req, res, next) => {
+  try {
+    const { credential } = req.body;
+    if (!credential) {
+      return res.status(400).json({ success: false, message: 'Google credential is required.' });
+    }
+
+    // Verify the ID token with Google's tokeninfo endpoint.
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 8000);
+    let googleData;
+    try {
+      const googleRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+        { signal: ctrl.signal }
+      );
+      clearTimeout(tid);
+      if (!googleRes.ok) {
+        return res.status(401).json({ success: false, message: 'Invalid Google token. Please try again.' });
+      }
+      googleData = await googleRes.json();
+    } catch (e) {
+      clearTimeout(tid);
+      return res.status(502).json({ success: false, message: 'Unable to verify Google token. Please try again.' });
+    }
+
+    // Validate the token audience matches our configured client id (when set).
+    const configuredClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+    if (configuredClientId && googleData.aud !== configuredClientId) {
+      return res.status(401).json({ success: false, message: 'Google token audience mismatch.' });
+    }
+
+    const googleId = googleData.sub;
+    const email = (googleData.email || '').toLowerCase();
+    const name = googleData.name || (email ? email.split('@')[0] : 'User');
+    const emailVerified = googleData.email_verified === 'true' || googleData.email_verified === true;
+
+    if (!googleId || !email) {
+      return res.status(400).json({ success: false, message: 'Google account did not return required details.' });
+    }
+
+    // 1. Existing user linked via googleId
+    let user = await User.findOne({ googleId });
+
+    // 2. Existing user with same email — link the googleId
+    if (!user) {
+      user = await User.findOne({ email });
+      if (user) {
+        user.googleId = googleId;
+        if (!user.emailVerified) user.emailVerified = emailVerified || true;
+        await user.save();
+      }
+    }
+
+    // 3. No user at all — auto-create
+    if (!user) {
+      user = await User.create({
+        name,
+        email,
+        googleId,
+        emailVerified: emailVerified || true,
+        // No password — Google-only accounts can't login via password.
+      });
+      console.log(`[GoogleAuth] ✅ New account created for ${email}`);
+    }
+
+    if (user.isSuspended) {
+      return res.status(403).json({ success: false, message: 'Account is suspended.' });
+    }
+
+    const token = generateToken({ id: user.id, email: user.email });
+    user.updatedAt = new Date();
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Google authentication successful',
+      data: { user: sanitizeUser(user), token },
+    });
+  } catch (error) {
+    console.error('[GoogleAuth] ❌ Unexpected error:', error.message, error.stack);
+    next(error);
+  }
+};
+
+
+

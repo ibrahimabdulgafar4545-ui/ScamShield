@@ -2,9 +2,10 @@ import User from '../models/User.js';
 import Report from '../models/Report.js';
 import Scan from '../models/Scan.js';
 import Notification from '../models/Notification.js';
-import ThreatFeed from '../models/ThreatFeed.js';
 import AuditLog from '../models/AuditLog.js';
 import AiConfig from '../models/AiConfig.js';
+import { sendNotificationToUser } from '../utils/websocket.js';
+import { sendPushNotification } from '../utils/pushNotifications.js';
 import bcrypt from 'bcryptjs';
 
 export const getDashboard = async (req, res, next) => {
@@ -159,6 +160,25 @@ export const approveReport = async (req, res, next) => {
     const report = await Report.findByIdAndUpdate(req.params.id, { $set: update }, { new: true }).populate('userId', 'name email');
     if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
     await AuditLog.create({ adminId: req.user.id, action: 'report.approve', targetId: report._id, targetModel: 'Report', description: reason ? `Approved report ${report.title}: ${reason}` : `Approved report ${report.title}`, ip: req.ip });
+    if (report.userId) {
+      const notification = await Notification.create({
+        userId: report.userId._id,
+        type: 'report_approved',
+        title: 'Report Approved',
+        message: `Your report "${report.title}" has been approved by an admin.`,
+        icon: 'check_circle',
+        actionUrl: '/dashboard/investigations',
+      });
+      sendNotificationToUser(report.userId._id, notification);
+      const user = await User.findById(report.userId._id);
+      if (user?.pushSubscription) {
+        sendPushNotification(user.pushSubscription, {
+          title: 'Report Approved',
+          body: `Your report "${report.title}" has been approved.`,
+          url: '/dashboard/investigations',
+        }).catch(() => {});
+      }
+    }
     res.status(200).json({ success: true, message: 'Report approved', data: { report } });
   } catch (error) { next(error); }
 };
@@ -169,6 +189,25 @@ export const rejectReport = async (req, res, next) => {
     const report = await Report.findByIdAndUpdate(req.params.id, { $set: { status: 'rejected', rejectReason: reason || null } }, { new: true }).populate('userId', 'name email');
     if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
     await AuditLog.create({ adminId: req.user.id, action: 'report.reject', targetId: report._id, targetModel: 'Report', description: `Rejected report ${report.title}`, ip: req.ip });
+    if (report.userId) {
+      const notification = await Notification.create({
+        userId: report.userId._id,
+        type: 'report_rejected',
+        title: 'Report Rejected',
+        message: `Your report "${report.title}" has been rejected. Reason: ${reason || 'No reason provided.'}`,
+        icon: 'x_circle',
+        actionUrl: '/dashboard/investigations',
+      });
+      sendNotificationToUser(report.userId._id, notification);
+      const user = await User.findById(report.userId._id);
+      if (user?.pushSubscription) {
+        sendPushNotification(user.pushSubscription, {
+          title: 'Report Rejected',
+          body: `Your report "${report.title}" has been rejected.`,
+          url: '/dashboard/investigations',
+        }).catch(() => {});
+      }
+    }
     res.status(200).json({ success: true, message: 'Report rejected', data: { report } });
   } catch (error) { next(error); }
 };

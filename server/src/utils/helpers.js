@@ -23,6 +23,7 @@ export const sanitizeUser = (user) => {
     const obj = user.toObject();
     obj.id = obj._id?.toString();
     delete obj.password;
+    delete obj.googleId;
     delete obj.emailVerificationCode;
     delete obj.emailVerificationCodeExpires;
     delete obj.passwordResetToken;
@@ -30,7 +31,7 @@ export const sanitizeUser = (user) => {
     delete obj.__v;
     return obj;
   }
-  const { password, emailVerificationCode, emailVerificationCodeExpires, passwordResetToken, passwordResetExpires, ...rest } = user;
+  const { password, googleId, emailVerificationCode, emailVerificationCodeExpires, passwordResetToken, passwordResetExpires, ...rest } = user;
   if (rest._id && !rest.id) rest.id = rest._id?.toString();
   return rest;
 };
