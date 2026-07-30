@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle, XCircle, AlertCircle, X } from 'lucide-react';
 
@@ -37,7 +37,7 @@ export default function ToastContainer() {
   );
 }
 
-function ToastItem({ toast: t, onRemove }) {
+const ToastItem = forwardRef(function ToastItem({ toast: t, onRemove }, ref) {
   useEffect(() => {
     const timer = setTimeout(() => onRemove(t.id), t.duration);
     return () => clearTimeout(timer);
@@ -58,6 +58,7 @@ function ToastItem({ toast: t, onRemove }) {
 
   return (
     <motion.div
+      ref={ref}
       layout
       initial={{ opacity: 0, x: 80, scale: 0.95 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
@@ -75,4 +76,4 @@ function ToastItem({ toast: t, onRemove }) {
       </button>
     </motion.div>
   );
-}
+});

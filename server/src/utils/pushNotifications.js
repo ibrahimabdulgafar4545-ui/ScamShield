@@ -1,12 +1,18 @@
 import webpush from 'web-push';
 
-webpush.setVapidDetails(
-  'mailto:ibrahimbolarin5@gmail.com',
-  process.env.VAPID_PUBLIC_KEY,
-  process.env.VAPID_PRIVATE_KEY
-);
+function ensureVapid() {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return;
+  try {
+    webpush.setVapidDetails(
+      'mailto:ibrahimbolarin5@gmail.com',
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+  } catch {}
+}
 
 export async function sendPushNotification(subscription, payload) {
+  ensureVapid();
   try {
     await webpush.sendNotification(subscription, JSON.stringify(payload));
     return { success: true };
