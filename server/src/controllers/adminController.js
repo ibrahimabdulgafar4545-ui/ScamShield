@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Report from '../models/Report.js';
 import Scan from '../models/Scan.js';
+import ThreatFeed from '../models/ThreatFeed.js';
 import Notification from '../models/Notification.js';
 import AuditLog from '../models/AuditLog.js';
 import AiConfig from '../models/AiConfig.js';
