@@ -27,6 +27,7 @@ export default function useGoogleSignIn() {
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
     script.defer = true;
+    script.setAttribute('data-fedcm', 'true');
     script.onload = () => {
       initGSI();
       setLoaded(true);
@@ -141,6 +142,7 @@ function initGSI() {
       gsiReject = null;
     },
     cancel_on_tap_outside: false,
+    fedcm: true,
   });
   gsiInitialized = true;
 }
