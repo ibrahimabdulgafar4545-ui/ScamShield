@@ -1,6 +1,7 @@
 import Investigation from '../models/Investigation.js';
 import CaseFile from '../models/CaseFile.js';
 import { analyzeContent } from '../utils/aiPipeline.js';
+import { extractTextFromImage } from '../utils/ocr.js';
 import { mapCoordinates } from '../utils/helpers.js';
 import rateLimit from 'express-rate-limit';
 import { createAndSendNotification } from './notificationController.js';
@@ -225,6 +226,21 @@ export const analyzeInvestigation = async (req, res, next) => {
       });
     }
 
+    // Run OCR on image/screenshot evidence first so OCR text is available in combined analysis.
+    for (let i = 0; i < investigation.evidence.length; i++) {
+      const ev = investigation.evidence[i];
+      if (!ev.aiAnalysis && (ev.type === 'image' || ev.type === 'screenshot') && ev.value) {
+        try {
+          const ocrText = ev.value.startsWith('data:image/')
+            ? await extractTextFromImage(ev.value).catch(() => '')
+            : '';
+          if (ocrText) {
+            investigation.evidence[i].ocrText = ocrText;
+          }
+        } catch { void 0; }
+      }
+    }
+
     const combinedInput = investigation.evidence
       .map((e) => {
         const val = (e.value && e.value.startsWith('data:image/')) ? '[Image File Attached]' : (e.value || '');
@@ -287,13 +303,13 @@ export const analyzeInvestigation = async (req, res, next) => {
         if (ev.fileUrl || ev.value) {
           try {
             const single = await analyzeContent({
-              inputType: ev.type === 'image' ? 'image' : 'text',
+              inputType: 'image',
               value: ev.value,
               fileUrl: ev.fileUrl,
             });
             investigation.evidence[i].aiAnalysis = single;
           } catch (e) {
-            void e;
+            console.warn('[analyzeInvestigation] per-item OCR/AI failed:', e.message);
           }
         }
       }

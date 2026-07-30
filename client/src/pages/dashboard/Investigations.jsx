@@ -10,6 +10,7 @@ import {
   Lock, CheckCircle2, XCircle, Info, Sparkles, Send, MapPin
 } from 'lucide-react';
 import { investigationAPI } from '../../utils/api';
+import { toast } from '../../components/shared/Toast';
 import NetworkGraph from '../../components/shared/NetworkGraph';
 import PremiumComingSoon from '../../components/shared/PremiumComingSoon';
 
@@ -273,7 +274,11 @@ export default function Investigations() {
         setActiveTab('analysis');
         const updated = investigations.map(i => i._id === inv._id ? { ...i, aiAnalysis: analysisRes.data.data.investigation.aiAnalysis, status: 'in_progress' } : i);
         setInvestigations(updated);
-      } catch { /* analysis error is non-fatal */ }
+      } catch (analysisErr) {
+        const msg = analysisErr.response?.data?.message || 'AI analysis failed. Please try again.';
+        setError(msg);
+        toast.error(msg);
+      }
       setAutoAnalyzing(false);
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to complete investigation scan');
