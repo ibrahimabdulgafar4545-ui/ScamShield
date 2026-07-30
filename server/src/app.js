@@ -64,19 +64,32 @@ const server = http.createServer(app);
 
 initSocketIO(server);
 
-connectDB()
-  .then(async () => {
-    await seedAdmin();
-    startWeeklyScheduler();
-    server.listen(PORT, () => {
-      console.log(`Server running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`Socket.IO ready for real-time notifications`);
-    });
-  })
-  .catch((err) => {
-    console.error('Failed to start server:', err.message);
-    process.exit(1);
-  });
+let dbReady = false;
+
+async function connectWithRetry() {
+  try {
+    await connectDB();
+    if (!dbReady) {
+      dbReady = true;
+      await seedAdmin();
+      startWeeklyScheduler();
+    }
+    console.log('Server running on port ' + PORT);
+    console.log('Environment: ' + (process.env.NODE_ENV || 'development'));
+    console.log('Socket.IO ready for real-time notifications');
+    return true;
+  } catch (err) {
+    console.error('MongoDB unavailable: ' + err.message);
+    console.log('Retrying in 10s...');
+    setTimeout(connectWithRetry, 10000);
+    return false;
+  }
+}
+
+server.listen(PORT, () => {
+  console.log('HTTP server listening on port ' + PORT);
+});
+
+connectWithRetry();
 
 export default app;
