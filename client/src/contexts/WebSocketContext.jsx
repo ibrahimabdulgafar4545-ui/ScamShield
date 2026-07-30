@@ -21,7 +21,8 @@ export const WebSocketProvider = ({ children }) => {
       return;
     }
 
-    const socket = io('/', {
+    const wsUrl = import.meta.env.VITE_WS_URL || '/';
+    const socket = io(wsUrl, {
       transports: ['websocket'],
       auth: { token },
       reconnection: true,
